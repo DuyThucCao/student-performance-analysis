@@ -3,7 +3,7 @@ title: "Student Academic Performance Analysis"
 author: "Thuc Cao"
 date: "`r Sys.Date()`"
 output:
-  html_notebook:
+  html_document:
     toc: true
     toc_float: true
     number_sections: true
@@ -223,7 +223,21 @@ cat(sprintf(
 ))
 ```
 
-> A statistically significant positive correlation indicates that students who score higher on assessments also tend to have higher GPAs — though the relationship is far from perfect, confirming that the two metrics capture distinct dimensions of academic achievement.
+> The overall correlation is very weak (rho = 0.07) and comes from one major. The table below repeats the test within each major.
+
+```{r spearman-by-major}
+df %>%
+  group_by(major) %>%
+  summarise(
+    students = n(),
+    rho      = cor(score, gpa, method = "spearman"),
+    p_value  = cor.test(score, gpa, method = "spearman", exact = FALSE)$p.value
+  ) %>%
+  mutate(rho = round(rho, 3), p_value = signif(p_value, 2)) %>%
+  kable(caption = "Spearman correlation between score and GPA, by major")
+```
+
+> **Observation:** Score and GPA move together only in Economics (rho = 0.37). In Computer Science, Psychology and Statistics the correlation is close to zero.
 
 ---
 
@@ -283,7 +297,7 @@ p_hist <- ggplot(df, aes(x = score)) +
 ggplotly(p_hist)
 ```
 
-> **Observation:** Several majors exhibit a bimodal pattern — a cluster of high-scoring students and a separate cluster of low scorers, with relatively few students in the middle range. This may reflect divergent study outcomes or grade polarization.
+> **Observation:** Scores lean toward the top in Computer Science and, less strongly, in Statistics. In Economics and Psychology they are spread almost evenly across the range.
 
 #### GPA Distribution by Seniority
 
@@ -344,7 +358,7 @@ p_scatter <- ggplot(
 ggplotly(p_scatter, tooltip = "text")
 ```
 
-> **Observation:** A positive association between `score` and `gpa` is visible across all majors, consistent with the significant Spearman correlation reported above. Trend lines per major reveal subtle differences in the slope of this relationship — Economics and CS show a steeper positive gradient than Psychology.
+> **Observation:** Only the Economics trend line has a clear upward slope. The other three are close to flat, consistent with the correlations by major reported above.
 
 #### At-Risk Rate Heatmap by Major and Seniority
 
@@ -377,9 +391,9 @@ ggplotly(p_heat, tooltip = "text")
 
 This analysis delivered a structured examination of the `moody2022` dataset, surfacing meaningful variation in academic performance across student majors, seniority levels, and grade distributions. Key takeaways include:
 
-- **CS students score highest on average** while **Psychology students maintain the highest average GPA**, suggesting the two metrics capture different dimensions of academic achievement — a finding confirmed by the Spearman rank correlation.
-- **At-risk students are not uniformly distributed**: the heatmap reveals specific major–seniority combinations where academic intervention would be most targeted and impactful.
-- **Score distributions are bimodal in several majors**, indicating a polarized student body with distinct high-performing and struggling segments rather than a normal bell curve.
-- **GPA is largely stable across seniority levels**, providing no strong evidence of systematic grade inflation or deflation as students advance.
+- **CS students score highest on average** while **Psychology students maintain the highest average GPA**, and the two measures are almost unrelated outside Economics.
+- **At-risk rates vary, but not significantly**: 108 students (10.8%) are flagged. Rates run from 6% to 17% across the 16 major and seniority groups, a spread that chance alone can explain (chi-square p = 0.53).
+- **Score distributions differ by major**: scores lean toward the top in Computer Science and are spread almost evenly in Economics and Psychology.
+- **GPA is largely stable across seniority levels**, with no significant difference between years (ANOVA p = 0.17).
 
-These findings offer a data-driven foundation for academic advisors and department heads seeking to understand performance trends, allocate tutoring resources effectively, and design early-warning systems for at-risk student identification.
+The practical message for advising is modest: a score alone says little about GPA outside Economics, and this sample does not support targeting one major or year for support.

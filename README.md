@@ -1,173 +1,74 @@
 # Student Academic Performance Analysis
 
-![R](https://img.shields.io/badge/R-4.x-276DC3?style=flat&logo=r&logoColor=white)
-![tidyverse](https://img.shields.io/badge/tidyverse-1.3-1A162D?style=flat)
-![plotly](https://img.shields.io/badge/plotly-interactive-3F4F75?style=flat)
-![Status](https://img.shields.io/badge/status-complete-brightgreen?style=flat)
-![License](https://img.shields.io/badge/license-MIT-blue?style=flat)
+An exploratory analysis in R of 1,000 student records from four majors. It asks whether test scores and
+GPA tell the same story, and whether students at risk are concentrated in one major or year.
 
-> An end-to-end exploratory data analysis of 1,000 student records, identifying academic risk factors and performance patterns across majors, seniority levels, and GPA tiers — with interactive visualizations designed to support academic advising decisions.
+**[Open the interactive report](https://duythuccao.github.io/student-performance-analysis/)**
 
----
+## Findings
 
-## Table of Contents
-- [Project Overview](#project-overview)
-- [Key Findings](#key-findings)
-- [Dataset](#dataset)
-- [Methodology](#methodology)
-- [Visualizations](#visualizations)
-- [Repository Structure](#repository-structure)
-- [How to Run](#how-to-run)
-- [Technologies](#technologies)
-- [Author](#author)
-
----
-
-## Project Overview
-
-Academic institutions collect rich performance data, yet the insights buried within it often go untranslated into actionable support for students. This project bridges that gap by applying a rigorous EDA workflow to the `moody2022` dataset — cleaning raw records, engineering risk flags, and producing interactive visualizations that allow advisors and department heads to explore performance trends at a glance.
-
-The analysis answers three core questions:
-1. **Which majors and seniority groups are most at risk of academic failure?**
-2. **How are GPA and test scores distributed — and do they measure the same thing?**
-3. **What actionable signals can guide targeted tutoring and resource allocation?**
-
----
-
-## Key Findings
-
-| Finding | Detail |
+| Question | Answer |
 |---|---|
-| **CS has the highest mean score** | Computer Science students average the highest test scores across all majors |
-| **Psychology leads in mean GPA** | Psychology students record the highest average GPA despite lower test scores in some cases |
-| **Score–GPA correlation is positive but imperfect** | A clear positive relationship exists, but the two metrics capture meaningfully different dimensions of performance |
-| **At-risk concentration varies by major** | The `at_risk` flag (score < 50 AND GPA < 2.0) reveals disproportionate concentration in specific major–seniority combinations |
-| **GPA is relatively stable across seniority** | No dramatic grade inflation or deflation pattern is observed as students advance from Freshman to Senior year |
-| **Score distributions are bimodal in some majors** | Several disciplines show a high-performer cluster and a struggling cluster with few students in between |
+| Do score and GPA move together? | Only in Economics (Spearman rho = 0.37, p < 0.001). In Computer Science, Psychology and Statistics rho is between -0.04 and 0.01. The overall figure of 0.07 comes from Economics alone |
+| Who scores highest? | Computer Science, with a mean score of 64.3. Economics is lowest at 50.1 |
+| Who has the highest GPA? | Psychology, with a mean of 3.04, although its mean score is only 50.5 |
+| Who is at risk? | 108 students (10.8%) score below 50 with a GPA under 2.0 |
+| Is risk concentrated? | Not significantly. Rates run from 6% to 17% across the 16 major and year groups, which chance can explain (chi-square p = 0.53) |
+| Does GPA change with seniority? | Slightly, from 2.69 (sophomores) to 2.90 (seniors). The difference is not significant (ANOVA p = 0.17) |
 
----
+**What this means for advising:** a test score alone says little about GPA outside Economics, and this
+sample gives no reason to target one major or year for support.
 
-## Dataset
+> **Correction, December 2026.** An earlier version described a clear link between score and GPA in all
+> majors, two-peaked score distributions and concentrated risk. The data support none of these, so the
+> report and this page were revised.
 
-| Field | Description |
+## Data
+
+`data/moody2022.csv` is a classroom data set with 1,000 rows, no missing values and five columns:
+
+| Column | Meaning |
 |---|---|
-| `Major` | Student's declared major (CS, Economics, Psychology, Statistics) |
-| `Score` | Numeric test score (0–100) |
-| `Seniority` | Academic year (Freshman, Sophomore, Junior, Senior) |
-| `GPA` | Grade Point Average (0.0–4.0) |
-| `Grade` | Letter grade earned (A, B, C, D, F) |
+| `Major` | CS, Economics, Psychology or Statistics |
+| `Score` | Test score from 0 to 100 |
+| `Seniority` | Freshman to senior |
+| `GPA` | 0.0 to 4.0 |
+| `Grade` | Letter grade, A to F |
 
-- **Rows:** 1,000 student records
-- **Source:** `moody2022.csv`
-- **Completeness:** Rows with missing `score`, `gpa`, or `grade` are excluded during cleaning
+## Method
 
----
+1. Standardized column names, typed the categories and checked for missing values.
+2. Built two features: `at_risk` (score below 50 and GPA under 2.0) and a four-level GPA tier.
+3. Compared score, GPA, grades and risk by major and year with summary tables and interactive plots.
+4. Tested the link between score and GPA with Spearman correlation, overall and within each major.
 
-## Methodology
+## Limitations
 
-### 1. Data Cleaning
-- Standardized column names using `janitor::clean_names()`
-- Dropped rows with missing values in key performance fields
-- Converted `seniority` and `grade` to ordered factors for correct plot ordering
+- The source of the records is not documented, so the results should not be generalized to a real school.
+- There are 89 repeated rows. With no student ID, they cannot be told apart from true coincidences.
+- The at-risk cut-offs are a judgement, not an institutional rule.
 
-### 2. Feature Engineering
-Two derived variables were constructed to enrich the analysis:
+## Run it
 
-- **`at_risk`** — Boolean flag marking students with `score < 50` **AND** `gpa < 2.0`, identifying those who may need immediate academic intervention
-- **`gpa_tier`** — Ordinal GPA band variable with four levels:
-  - `Needs Improvement` (0.0–2.0)
-  - `Average` (2.0–3.0)
-  - `Good` (3.0–3.7)
-  - `Excellent` (3.7–4.0)
-
-### 3. Exploratory Data Analysis
-- Cross-tabulations of major × seniority enrollment
-- Descriptive statistics (mean, median, SD) for `score` and `gpa` by major
-- At-risk student counts and rates by major and seniority
-- GPA tier distribution by major
-- Spearman rank correlation between `score` and `gpa`
-
-### 4. Visualization
-All plots are built with `ggplot2` and rendered interactive via `plotly`:
-- Box plots: GPA and Score by Grade, GPA by Major, GPA by Seniority
-- Faceted histograms: Score distributions by Major
-- Grouped bar chart: Grade distribution by Major
-- Scatter plot: Score vs. GPA colored by Major (full dataset)
-- Heatmap: At-risk rate by Major and Seniority
-
----
-
-## Visualizations
-
-> Rendered as an interactive HTML notebook. Open `output/Student-Academic-Performance.nb.html` in any browser — no R installation required.
-
-**Sample plots included:**
-
-- 📦 GPA distribution by letter grade (box plot)
-- 📦 Score distribution by letter grade (box plot)
-- 📊 Score distributions faceted by major (histogram)
-- 📦 GPA across seniority levels (box plot)
-- 📊 Grade frequencies by major (grouped bar)
-- 🔵 Score vs. GPA relationship by major (scatter)
-- 🟥 At-risk rate heatmap by major × seniority
-
----
-
-## Repository Structure
-
+```bash
+git clone https://github.com/DuyThucCao/student-performance-analysis.git
+cd student-performance-analysis
 ```
-student-academic-performance/
-├── data/
-│   └── moody2022.csv              # Raw dataset (1,000 student records)
-├── analysis/
-│   └── Student-Academic-Performance.Rmd   # Full R Markdown analysis
-├── output/
-│   └── Student-Academic-Performance.nb.html  # Rendered interactive report
-└── README.md
-```
-
----
-
-## How to Run
-
-### Prerequisites
-Install the following R packages if not already available:
 
 ```r
-install.packages(c("tidyverse", "knitr", "DT", "plotly", "janitor"))
+install.packages(c("tidyverse", "knitr", "DT", "plotly", "janitor", "rmarkdown"))
+rmarkdown::render("analysis/Student-Academic-Performance.Rmd",
+                  output_file = "index.html", output_dir = "docs")
 ```
 
-### Steps
+## Repository
 
-1. **Clone the repository**
-   ```bash
-   git clone https://github.com/DuyThucCao/student-academic-performance.git
-   cd student-academic-performance
-   ```
+```text
+analysis/Student-Academic-Performance.Rmd    full analysis
+data/moody2022.csv                           records
+docs/index.html                              rendered report
+```
 
-2. **Open the R Markdown file** in RStudio:
-   ```
-   analysis/Student-Academic-Performance.Rmd
-   ```
+## License
 
-3. **Knit the document** using the "Knit" button or:
-   ```r
-   rmarkdown::render("analysis/Student-Academic-Performance.Rmd")
-   ```
-
-4. **View the interactive report** — open `output/Student-Academic-Performance.nb.html` in a browser.
-
-> **No R needed to view results** — the pre-rendered HTML notebook in `output/` works in any modern browser.
-
----
-
-## Technologies
-
-| Tool | Purpose |
-|---|---|
-| **R / RStudio** | Primary analysis environment |
-| **tidyverse** | Data wrangling (dplyr, readr, tidyr) and visualization (ggplot2) |
-| **plotly** | Interactive chart rendering |
-| **janitor** | Column name standardization and tabyl |
-| **DT** | Interactive HTML data tables |
-| **knitr** | Report generation and table formatting |
+MIT
